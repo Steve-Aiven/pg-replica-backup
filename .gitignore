@@ -1,0 +1,115 @@
+## Python
+venv/
+__pycache__/
+*.pyc
+
+## Environment files
+.env
+.env.*
+
+## Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan
+terraform/terraform.tfvars
+
+## Results and logs
+results/*
+!results/.gitkeep
+
+## OS/editor
+.DS_Store
+# PostgreSQL Replica Backup Consistency Test
+# Git Ignore Configuration
+
+# =============================================================================
+# Environment and Secrets
+# =============================================================================
+.env
+.env.generated
+*.tfvars
+!*.tfvars.example
+
+# =============================================================================
+# Terraform
+# =============================================================================
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/tfplan
+terraform/crash.log
+terraform/*.auto.tfvars
+
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/
+
+# =============================================================================
+# Results and Backups
+# =============================================================================
+results/*.sql
+results/*.json
+results/*.md
+results/*.log
+results/*.txt
+!results/.gitkeep
+
+# =============================================================================
+# IDE and Editors
+# =============================================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# =============================================================================
+# Logs
+# =============================================================================
+*.log
+logs/
+
+# =============================================================================
+# Temporary Files
+# =============================================================================
+tmp/
+temp/
+*.tmp
+*.bak

@@ -1,0 +1,56 @@
+# =============================================================================
+# PostgreSQL Replica Backup Consistency Test - Terraform Variables
+# =============================================================================
+# Copy this file to terraform.tfvars and fill in your values
+# 
+# NOTE: The Aiven API token is read from the TF_VAR_aiven_token environment
+# variable. Set it before running terraform:
+#   export TF_VAR_aiven_token="your_token_here"
+# =============================================================================
+
+# Aiven project name (required)
+# The project where PostgreSQL service will be created
+aiven_project = "your_project_name_here"
+
+# =============================================================================
+# Optional: Override defaults if needed
+# =============================================================================
+
+# PostgreSQL service name
+# service_name = "pg-consistency-test"
+
+# Service plan (must be business-4 or higher for standby nodes)
+# Options: business-4, business-8, business-16, premium-4, etc.
+# service_plan = "business-4"
+
+# Cloud region
+# Format: provider-region (e.g., google-us-east1, aws-us-east-1, azure-eastus)
+# cloud_region = "google-us-east1"
+
+# PostgreSQL version
+# Options: 14, 15, 16
+# pg_version = "16"
+
+# Enable termination protection (recommended for production)
+# enable_termination_protection = false
+
+# =============================================================================
+# Service Tags
+# =============================================================================
+# Tags help identify and organize resources in Aiven console and billing
+
+# Environment (testing, development, staging, production)
+# environment = "testing"
+
+# Owner of this service
+# owner = "replica-backup-test"
+
+# Team responsible for this service
+# team = "platform"
+
+# Additional custom tags (key-value pairs)
+# additional_tags = {
+#   cost-center   = "engineering"
+#   created-by    = "terraform"
+#   ticket        = "INFRA-1234"
+# }
