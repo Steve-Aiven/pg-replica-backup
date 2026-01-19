@@ -418,6 +418,58 @@ psql "${PRIMARY_CONN}" -c "
 # Save Metadata File
 # =============================================================================
 
+# Ensure all JSON values are properly sanitized and validated before use
+# This function properly parses and re-serializes JSON to ensure valid structure
+clean_json_value() {
+    local raw="$1"
+    if [[ -z "${raw}" ]] || [[ "${raw}" == "{}" ]] || [[ "${raw}" == "null" ]]; then
+        echo "{}"
+        return
+    fi
+    echo "${raw}" | python3 <<'PY'
+import json
+import sys
+import re
+
+raw = sys.stdin.read().strip()
+if not raw or raw == "{}" or raw == "null":
+    print("{}")
+    sys.exit(0)
+
+# Try to parse as-is first
+try:
+    obj = json.loads(raw)
+    print(json.dumps(obj, separators=(",", ":")))
+    sys.exit(0)
+except json.JSONDecodeError:
+    pass
+
+# If that fails, try to fix common issues like extra closing braces
+# Remove trailing closing braces that don't match opening braces
+fixed = raw.rstrip('}')
+# Count braces to ensure balance
+open_count = fixed.count('{')
+close_count = fixed.count('}')
+# Add back closing braces if needed to balance
+while close_count < open_count:
+    fixed += '}'
+    close_count += 1
+
+try:
+    obj = json.loads(fixed)
+    print(json.dumps(obj, separators=(",", ":")))
+except (json.JSONDecodeError, ValueError):
+    # If all else fails, return empty object
+    print("{}")
+PY
+}
+
+DB_STATS_START_CLEAN=$(clean_json_value "${DB_STATS_START}")
+DB_STATS_END_CLEAN=$(clean_json_value "${DB_STATS_END}")
+DB_STATS_DELTA_CLEAN=$(clean_json_value "${DB_STATS_DELTA}")
+TABLE_COUNTS_START_CLEAN=$(clean_json_value "${TABLE_COUNTS_START}")
+TABLE_COUNTS_END_CLEAN=$(clean_json_value "${TABLE_COUNTS_END}")
+
 log_info "Saving backup metadata to ${METADATA_FILE}..."
 
 cat > "${METADATA_FILE}" << EOF
@@ -453,9 +505,9 @@ cat > "${METADATA_FILE}" << EOF
         "max_txid_end": ${MAX_TXID_END}
     },
     "primary_stats": {
-        "start": ${DB_STATS_START:-{}},
-        "end": ${DB_STATS_END:-{}},
-        "delta": ${DB_STATS_DELTA:-{}}
+        "start": ${DB_STATS_START_CLEAN},
+        "end": ${DB_STATS_END_CLEAN},
+        "delta": ${DB_STATS_DELTA_CLEAN}
     },
     "backup_activity": {
         "transaction_log_start": ${TXN_COUNT_START},
@@ -464,8 +516,8 @@ cat > "${METADATA_FILE}" << EOF
         "transactions_per_second": $(awk -v delta="${TXN_COUNT_DELTA}" -v dur="${BACKUP_DURATION}" 'BEGIN { if (dur > 0) printf "%.2f", delta / dur; else print 0 }')
     },
     "table_counts": {
-        "at_start": ${TABLE_COUNTS_START:-{}},
-        "at_end": ${TABLE_COUNTS_END:-{}}
+        "at_start": ${TABLE_COUNTS_START_CLEAN},
+        "at_end": ${TABLE_COUNTS_END_CLEAN}
     }
 }
 EOF

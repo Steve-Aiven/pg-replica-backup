@@ -132,17 +132,38 @@ terraform apply
 ### 3. Run the Test
 
 ```bash
-# Full automated test
+# Full automated test (includes both replica and primary backup tests)
 ./scripts/test_scenario.sh
 
 # Or run individual components:
 ./scripts/setup.sh              # Create schema
 python scripts/generate_load.py  # Start load (background)
-./scripts/backup_from_replica.sh # Take backup
+./scripts/backup_from_replica.sh # Take backup from replica
 python scripts/verify_consistency.py  # Verify results
 ```
 
+**Test Flow:**
+1. **Setup** - Creates database schema and starts load generation
+2. **Part 1: Replica Backup** - Takes backup from replica while load continues
+3. **Part 2: Primary Backup** - Takes backup from primary for comparison
+4. **Verification** - Verifies consistency of both backups
+5. **Comparison** - Reports performance metrics comparing both approaches
+
+**Note:** By default, both tests run. To skip the primary backup test, set:
+```bash
+RUN_PRIMARY_BACKUP=false ./scripts/test_scenario.sh
+```
+
 ## 📊 How to Interpret Results
+
+### Test Overview
+
+The test framework runs **two backup scenarios** to demonstrate the difference between replica and primary backups:
+
+1. **Part 1: Replica Backup** - Takes backup from the read-only replica (standby node)
+2. **Part 2: Primary Backup** - Takes backup from the primary instance for comparison
+
+Both backups are verified for consistency, and performance metrics are compared to show the impact on the primary database.
 
 ### Success Criteria
 
@@ -153,6 +174,32 @@ python scripts/verify_consistency.py  # Verify results
 | Transaction Ordering | No gaps in visible IDs | Consistent point-in-time |
 | Timestamp Consistency | No future timestamps | Single snapshot moment |
 | Business Logic | Amounts match, valid states | Data integrity preserved |
+
+### Part 1: Replica Backup Results
+
+The replica backup test demonstrates:
+- ✅ **Zero impact on primary performance** - Backup runs entirely on the replica
+- ✅ **Primary buffer pool unaffected** - No increased disk reads on primary
+- ✅ **Consistent snapshot** - MVCC ensures transactional consistency
+- ✅ **Minimal replica lag** - Backup doesn't interfere with replication
+
+### Part 2: Primary Backup Comparison
+
+The primary backup test (Part 2) runs immediately after the replica backup to provide a direct comparison:
+
+**What It Measures:**
+- **Buffer pool impact** - Tracks `blks_read` and `blks_hit` from `pg_stat_database`
+- **Transaction throughput** - Monitors transactions per second during backup
+- **Backup duration** - Compares backup time between replica and primary
+- **Load impact** - Measures how backup affects concurrent write operations
+
+**Expected Findings:**
+- Primary backup may show increased buffer reads (`blks_read` delta)
+- Primary backup may impact transaction throughput during backup
+- Both backups maintain identical consistency (same MVCC guarantees)
+- Replica backup has **zero impact** on primary, while primary backup may affect performance
+
+**Key Insight:** Both backups are equally consistent, but replica backups avoid impacting production workloads.
 
 ### Sample Output
 
@@ -306,16 +353,26 @@ REPLICA_LAG_THRESHOLD=5000 ./scripts/test_scenario.sh
 
 ## 📈 Performance Metrics
 
-The test captures and reports:
+The test captures and reports metrics for both replica and primary backups:
 
-| Metric | Description |
-|--------|-------------|
-| Transactions/second | Load generator throughput |
-| Backup duration | Time to complete pg_dump |
-| Backup size | Size of backup file |
-| Replica lag | Delay between primary and replica |
-| Primary buffer hits | Buffer pool efficiency (unchanged) |
-| Replica buffer hits | Impact on replica buffers |
+| Metric | Description | Replica Backup | Primary Backup |
+|--------|-------------|----------------|----------------|
+| Transactions/second | Load generator throughput | Unaffected | May decrease |
+| Backup duration | Time to complete pg_dump | Similar | Similar |
+| Backup size | Size of backup file | Same | Same |
+| Replica lag | Delay between primary and replica | Minimal | N/A |
+| Buffer reads (`blks_read`) | Disk reads during backup | Zero on primary | Increased on primary |
+| Buffer hits (`blks_hit`) | Cache hits during backup | Unaffected | May decrease |
+| Primary impact | Impact on production workload | **Zero** | **Measurable** |
+
+**Comparison Results:**
+
+The metadata files (`backup_metadata_*.json`) contain detailed metrics for both backups:
+- `primary_stats.delta.blks_read` - Buffer reads during backup
+- `primary_stats.delta.blks_hit` - Buffer hits during backup  
+- `backup_activity.transactions_per_second` - Transaction throughput during backup
+
+Compare these metrics between the replica and primary backup runs to see the performance difference.
 
 ## 🛡️ Security Notes
 
