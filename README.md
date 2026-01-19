@@ -3,6 +3,12 @@
 > This project demonstrates that PostgreSQL replica backups maintain full transactional 
 > consistency, proving that backing up from replicas is both safe and performant.
 
+## ⚠️ Disclaimer
+
+**This software is provided "AS IS", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and noninfringement. In no event shall the authors or copyright holders be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise, arising from, out of or in connection with the software or the use or other dealings in the software.**
+
+**No Support**: This project is provided as-is with no support, maintenance, or updates. Use at your own risk.
+
 ## 🎯 Purpose
 
 This test framework addresses common concerns about taking backups from PostgreSQL replicas:
